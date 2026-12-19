@@ -36,3 +36,5 @@ env.local.example       copy to .env.local
 All database access happens in the server route handlers with the service-role key,
 so the browser never talks to Supabase directly. Keep Row Level Security **enabled** on `events`
 (no public policies are needed).
+=======
+# Event-Registration
