@@ -8,7 +8,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
-import type { EventRow } from '@/lib/types';
+import { DEFAULT_FORM_LINK, type EventRow } from '@/lib/types';
 
 const FIELDS = ['title', 'category', 'seats_total', 'event_date', 'start_time', 'venue', 'address', 'description'] as const;
 type Field = (typeof FIELDS)[number];
@@ -148,7 +148,7 @@ export default function AdminPage() {
           seats_left: left,
           venue: form.venue,
           address: form.address,
-          form_link: editing?.form_link || '',
+          form_link: editing?.form_link || DEFAULT_FORM_LINK,
           color: colorFor(form.category),
         }),
       });

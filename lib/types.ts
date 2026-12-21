@@ -40,3 +40,9 @@ export interface EventInput {
 export const EVENT_COLORS = ['blue', 'purple', 'green', 'orange', 'red'] as const;
 
 export const DEFAULT_CATEGORIES = ['Conference', 'Workshop', 'Discussion', 'Time pass'];
+
+// Registration form used when an event has no form link of its own.
+// Can be overridden with NEXT_PUBLIC_DEFAULT_FORM_LINK in Vercel.
+export const DEFAULT_FORM_LINK =
+  process.env.NEXT_PUBLIC_DEFAULT_FORM_LINK ||
+  'https://docs.google.com/forms/d/e/1FAIpQLSeDETMpw3G2H4LoG7yUwexwQYxsGV2hq7SB7bfyETUOv-6UtQ/viewform';

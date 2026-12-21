@@ -12,7 +12,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import type { EventRow } from '@/lib/types';
+import { DEFAULT_FORM_LINK, type EventRow } from '@/lib/types';
 import { TEXTS, dotColor, type Lang } from '@/lib/i18n';
 import { parseYmd, todayYmd } from '@/lib/format';
 
@@ -189,8 +189,43 @@ export default function HomePage() {
     if (muted) setViewMonth(new Date(d.getFullYear(), d.getMonth(), 1));
   }
 
-  function register(ev: EventRow) {
-    if (ev.form_link) window.open(ev.form_link, '_blank', 'noopener,noreferrer');
+  const [booking, setBooking] = useState<number | null>(null);
+
+  // Click on "Register for Event": open the Google Form and take one seat.
+  // The same browser only takes a seat once per event (re-clicking just reopens the form).
+  async function register(ev: EventRow) {
+    const link = ev.form_link || DEFAULT_FORM_LINK;
+    // Open the form first, inside the click, so the browser doesn't block the pop-up.
+    window.open(link, '_blank', 'noopener,noreferrer');
+
+    let done: number[] = [];
+    try {
+      done = JSON.parse(window.localStorage.getItem('booked-events') || '[]');
+    } catch {
+      /* ignore */
+    }
+    if (done.includes(ev.id)) return;
+
+    setBooking(ev.id);
+    try {
+      const res = await fetch(`/api/events/${ev.id}/book`, { method: 'POST' });
+      const json = await res.json().catch(() => null);
+      if (res.ok && json?.event) {
+        setEvents((list) => list.map((e) => (e.id === ev.id ? json.event : e)));
+        try {
+          window.localStorage.setItem('booked-events', JSON.stringify([...done, ev.id]));
+        } catch {
+          /* ignore */
+        }
+      } else if (json?.error) {
+        alert(json.error);
+      }
+    } catch {
+      /* seat count refreshes on the next poll */
+    } finally {
+      setBooking(null);
+      load();
+    }
   }
 
   function openParticipants() {
@@ -414,7 +449,7 @@ export default function HomePage() {
                     </div>
                   </li>
                 </ul>
-                <button className="register" type="button" disabled={soldOut || !ev.form_link} onClick={() => register(ev)}>
+                <button className="register" type="button" disabled={soldOut || booking === ev.id} onClick={() => register(ev)}>
                   {t.cta}
                 </button>
                 <p className="status">{t.status}</p>
