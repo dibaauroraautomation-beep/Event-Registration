@@ -69,13 +69,19 @@ export default function AdminPage() {
     return () => clearTimeout(t);
   }, [checkAccess]);
 
+  const [loadError, setLoadError] = useState('');
   const load = useCallback(async () => {
     try {
       const res = await fetch('/api/events', { cache: 'no-store' });
       const json = await res.json().catch(() => null);
-      if (res.ok && Array.isArray(json)) setEvents(json);
+      if (res.ok && Array.isArray(json)) {
+        setEvents(json);
+        setLoadError('');
+      } else {
+        setLoadError((json && json.error) || `Could not load events (HTTP ${res.status}).`);
+      }
     } catch {
-      /* keep list */
+      setLoadError('Could not reach the server.');
     }
   }, []);
 
@@ -147,13 +153,14 @@ export default function AdminPage() {
         }),
       });
       if (!res.ok) {
-        alert('Failed to save event');
+        const j = await res.json().catch(() => ({}));
+        alert(`Failed to save event${j?.error ? `: ${j.error}` : ` (HTTP ${res.status})`}`);
         return;
       }
       resetForm();
       await load();
     } catch {
-      alert('Failed to save event');
+      alert('Failed to save event: could not reach the server.');
     } finally {
       setSaving(false);
     }
@@ -273,6 +280,7 @@ export default function AdminPage() {
 
             <section className="card events-card">
               <h2>Events</h2>
+              {loadError ? <p className="err">⚠ {loadError}</p> : null}
               <div>
                 {events && events.length === 0 ? <p>No events yet.</p> : null}
                 {(events || []).map((e) => (

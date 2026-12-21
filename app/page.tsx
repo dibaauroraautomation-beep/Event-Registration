@@ -110,13 +110,19 @@ export default function HomePage() {
     document.documentElement.lang = language === 'Dutch' ? 'nl' : 'en';
   }, [language, storageReady]);
 
+  const [loadError, setLoadError] = useState('');
   const load = useCallback(async () => {
     try {
       const res = await fetch('/api/events', { cache: 'no-store' });
       const json = await res.json().catch(() => null);
-      if (res.ok && Array.isArray(json)) setEvents(json);
+      if (res.ok && Array.isArray(json)) {
+        setEvents(json);
+        setLoadError('');
+      } else {
+        setLoadError((json && json.error) || `Could not load events (HTTP ${res.status}).`);
+      }
     } catch {
-      /* keep what we have */
+      setLoadError('Could not reach the server.'); // keep whatever events we already have
     }
   }, []);
 
@@ -325,6 +331,7 @@ export default function HomePage() {
         </section>
 
         <aside className="details-card">
+          {loadError ? <p className="status" style={{ color: '#b91c1c' }}>⚠ {loadError}</p> : null}
           {dayEvents.length === 0 ? <p className="status">{t.noEvents}</p> : null}
 
           {dayEvents.map((ev) => {
